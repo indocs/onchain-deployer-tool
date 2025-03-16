@@ -3,9 +3,9 @@ pragma solidity ^0.8.0;
 
 import "./ContractA.sol";
 
+// A minimal deployer with access control to ensure only the owner can deploy new contracts.
 contract Deployer {
     address public owner;
-    address public lastDeployed;
 
     event Deployed(address indexed addr);
 
@@ -18,11 +18,15 @@ contract Deployer {
         _;
     }
 
-    // Deploys a fresh ContractA instance. Restricted to the contract owner.
-    function deployContract() public onlyOwner returns (address) {
-        ContractA c = new ContractA();
-        lastDeployed = address(c);
-        emit Deployed(lastDeployed);
-        return lastDeployed;
+    // Deploys a new ContractA instance. Restricted to the contract owner.
+    function deploy() public onlyOwner returns (address) {
+        ContractA a = new ContractA();
+        emit Deployed(address(a));
+        return address(a);
+    }
+
+    // Optional: helper to read the owner (already available as public state)
+    function getOwner() external view returns (address) {
+        return owner;
     }
 }
