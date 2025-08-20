@@ -1,21 +1,26 @@
 import { expect } from "chai";
 import { ethers } from "hardhat";
 
-describe("Deployer ownership tests", function () {
-  it("only owner can deploy ContractA via deployContract", async function () {
+describe("Deployer", function () {
+  it("owner can deploy modules and non-owner is blocked", async function () {
     const [owner, nonOwner] = await ethers.getSigners();
 
-    const Deployer = await ethers.getContractFactory("Deployer");
-    const deployer = await Deployer.deploy();
+    const DeployerFactory = await ethers.getContractFactory("Deployer");
+    const deployer = await DeployerFactory.deploy();
     await deployer.deployed();
 
-    // Owner deploys a new ContractA via deployContract
-    const tx = await deployer.connect(owner).deployContract();
+    // Non-owner cannot deploy
+    await expect(deployer.connect(nonOwner).deploy()).to.be.revertedWith("Not owner");
+
+    // Owner deploys a new module
+    const tx = await deployer.connect(owner).deploy();
     const receipt = await tx.wait();
+
+    // Ensure event emitted and lastDeployed is set
     const event = receipt.events?.find((e: any) => e.event === "Deployed");
     expect(event).to.not.equal(undefined);
 
-    // Non-owner should be blocked
-    await expect(deployer.connect(nonOwner).deployContract()).to.be.revertedWith("Not owner");
+    const deployedAddr = await deployer.lastDeployed();
+    expect(deployedAddr).to.not.equal(ethers.constants.AddressZero);
   });
 });
